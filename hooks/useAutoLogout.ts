@@ -7,7 +7,9 @@ import { RootStackParamList } from "../src/navigation/types";
 
 const AUTO_LOGOUT_DELAY = 2 * 60 * 60 * 1000;
 
-export const useAutoLogout = () => {
+// Pass enabled = false to skip the timer, e.g. in a client layout opened by practice staff:
+// the adviser layout underneath runs its own, and two timers would log out twice.
+export const useAutoLogout = (enabled = true) => {
   const appState = useRef(AppState.currentState);
   const backgroundTime = useRef<number | null>(null);
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -43,7 +45,7 @@ export const useAutoLogout = () => {
   };
 
   useEffect(() => {
-    if (!userData?.authToken) return;
+    if (!enabled || !userData?.authToken) return;
 
     const appStateSub = AppState.addEventListener(
       "change",
@@ -53,5 +55,5 @@ export const useAutoLogout = () => {
     return () => {
       appStateSub.remove();
     };
-  }, [userData?.authToken]);
+  }, [enabled, userData?.authToken]);
 };

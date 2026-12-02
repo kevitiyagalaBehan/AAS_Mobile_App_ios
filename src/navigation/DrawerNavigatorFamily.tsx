@@ -4,22 +4,32 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import BottomTabFamily from "./BottomTabNavigatorFamily";
 import CustomDrawerContent from "./CustomDrawerContent";
 import InboxStackNavigator from "./InboxStackNavigator";
-import { DrawerParamListFamily } from "./types";
+import { DrawerMenuItem, DrawerParamListFamily } from "./types";
 import { useAuth } from "../context/AuthContext";
 import { useAutoLogout } from "../../hooks/useAutoLogout";
 import { RFPercentage } from "react-native-responsive-fontsize";
 
 const Drawer = createDrawerNavigator<DrawerParamListFamily>();
 
-export default function DrawerNavigatorFamily() {
-  const { userData } = useAuth();
+// Practice staff viewing a client; clients themselves get no menu items
+const CLIENT_VIEW_MENU_ITEMS: DrawerMenuItem[] = [
+  { label: "Signing requests", icon: "create", screen: "MainTabs", tab: "ESigning" },
+  { label: "Message this client", icon: "mail", screen: "Inbox", tab: "NewMessage" },
+];
 
-  useAutoLogout();
+export default function DrawerNavigatorFamily() {
+  const { userData, viewingClient } = useAuth();
+
+  // While a client is open, the adviser layout underneath runs the timer
+  useAutoLogout(!viewingClient);
 
   return (
     <Drawer.Navigator
       drawerContent={(props) => (
-        <CustomDrawerContent {...props} menuItems={[]} />
+        <CustomDrawerContent
+          {...props}
+          menuItems={viewingClient ? CLIENT_VIEW_MENU_ITEMS : []}
+        />
       )}
       screenOptions={{
         drawerPosition: "right",

@@ -39,6 +39,7 @@ import {
   ClientProfile,
 } from "../navigation/types";
 import Constants from "expo-constants";
+import { getUserType, parseUserRole } from "./userRoute";
 import { Base64 } from "js-base64";
 import { Buffer } from "buffer";
 
@@ -156,11 +157,19 @@ const parsePractice = (practice: any): PracticeInfo | null => {
   };
 };
 
-const parseLogin = (data: any): LoginResponse => ({
-  authToken: data.auth_token,
-  accountId: data.account_id,
-  accountType: data.account_type,
-});
+// Practice staff have no account of their own, so account_id and account_type can be null
+const parseLogin = (data: any): LoginResponse => {
+  const role = parseUserRole(data.role);
+  const firstName = data.user?.first_name;
+  return {
+    authToken: data.auth_token,
+    accountId: data.account_id ?? "",
+    accountType: data.account_type ?? "",
+    role,
+    userType: getUserType(role),
+    firstName: typeof firstName === "string" && firstName.trim() ? firstName.trim() : null,
+  };
+};
 
 export const loginUser = async (
   username: string,

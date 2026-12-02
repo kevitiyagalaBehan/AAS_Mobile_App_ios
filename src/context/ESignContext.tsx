@@ -20,7 +20,11 @@ export const ESignProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [documents, setDocuments] = useState<EsignDocument[]>([]);
 
   const fetchDocuments = async () => {
-    if (!userData?.authToken || !userData?.accountId) return;
+    // No account (e.g. practice staff between clients): don't keep the last account's count
+    if (!userData?.authToken || !userData?.accountId) {
+      setDocuments([]);
+      return;
+    }
 
     try {
       const data = await getEsignDocuments(userData.authToken, userData.accountId);

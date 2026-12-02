@@ -21,9 +21,16 @@ import {
 } from "../src/utils/pimsApi";
 import { getHoldingsTotal } from "../src/utils/format";
 import { useUnreadMessageCount } from "../hooks/useUnreadMessageCount";
-import { DrawerActions, useNavigation } from "@react-navigation/native";
+import {
+  DrawerActions,
+  StackActions,
+  useNavigation,
+} from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList, AccountOption } from "../src/navigation/types";
+import { navigationRef } from "../src/navigation/RootNavigation";
+import { useClientView } from "../hooks/useClientView";
+import { getClientRoute } from "../src/utils/userRoute";
 import { colors } from "../src/theme/colors";
 
 type HeaderProps = {
@@ -55,7 +62,9 @@ export default function Header({ refreshTrigger }: HeaderProps) {
     setCurrentAccountName,
     entityAccounts,
     setEntityAccounts,
+    viewingClient,
   } = useAuth();
+  const { backToAdviser } = useClientView();
   const [accountOptions, setAccountOptions] = useState<AccountOption[]>([]);
   const { width, height } = useWindowDimensions();
   const styles = getStyles(width, height);
@@ -82,9 +91,10 @@ export default function Header({ refreshTrigger }: HeaderProps) {
 
       if (accountDetails && accountDetails.length > 0) {
         setCurrentAccountName(accountDetails[0].superFundName);
-      } else {
+      } else if (!viewingClient) {
         setCurrentAccountName("User not found");
       }
+      // Practice staff viewing a client keep the name from the Accounts list
 
       if (entityAccounts.length === 0) {
         const parentEntity = {
@@ -181,6 +191,12 @@ export default function Header({ refreshTrigger }: HeaderProps) {
 
     const { accountType } = selectedItem;
 
+    if (viewingClient) {
+      // The name lookup may fail for practice staff, so show the entity's name straight away
+      const entity = entityAccounts.find((acc) => acc.id === accountId);
+      if (entity) setCurrentAccountName(entity.accountName);
+    }
+
     setUserData((prev) =>
       prev
         ? {
@@ -191,23 +207,53 @@ export default function Header({ refreshTrigger }: HeaderProps) {
         : null
     );
 
+    // Practice staff: replace only the client layout, keeping the adviser layout underneath
+    if (viewingClient) {
+      navigationRef.dispatch(StackActions.replace(getClientRoute(accountType), {}));
+      return;
+    }
+
     navigation.reset({
       index: 0,
-      routes: [{ name: accountType === "Family Group" ? "Family" : "Other" }],
+      routes: [{ name: getClientRoute(accountType) }],
     });
   };
 
   if (!userData?.authToken || !userData?.accountId) return null;
 
-  const canSwitchAccount = userAccountType === "Family Group";
+  // For practice staff, switching depends on the account they opened, not their own
+  const canSwitchAccount =
+    (viewingClient ? viewingClient.accountType : userAccountType) ===
+    "Family Group";
 
   return (
     <View style={styles.headerSection}>
       <View style={styles.greetingRow}>
-        <Text style={styles.greetingText} numberOfLines={1}>
-          {getGreeting()}
-          {userFirstName ? `, ${userFirstName}` : ""}
-        </Text>
+        {viewingClient ? (
+          <View style={styles.viewingRow}>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={backToAdviser}
+              activeOpacity={0.7}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Back to adviser dashboard"
+            >
+              <Ionicons name="home-outline" size={20} color={colors.primary} />
+            </TouchableOpacity>
+            <View style={styles.viewingText}>
+              <Text style={styles.viewingLabel}>VIEWING CLIENT</Text>
+              <Text style={styles.viewingName} numberOfLines={1}>
+                {viewingClient.clientNames || viewingClient.accountName}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.greetingText} numberOfLines={1}>
+            {getGreeting()}
+            {userFirstName ? `, ${userFirstName}` : ""}
+          </Text>
+        )}
         <View style={styles.headerButtons}>
           <TouchableOpacity
             style={styles.iconButton}
@@ -328,6 +374,28 @@ const getStyles = (width: number, height: number) =>
       fontSize: RFPercentage(2),
       color: "#5A6478",
       marginRight: width * 0.03,
+    },
+    viewingRow: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      marginRight: width * 0.03,
+    },
+    viewingText: {
+      flex: 1,
+      marginLeft: 10,
+    },
+    viewingLabel: {
+      fontSize: RFPercentage(1.4),
+      fontWeight: "600",
+      letterSpacing: 0.6,
+      color: "#5A6478",
+    },
+    viewingName: {
+      fontSize: RFPercentage(2.1),
+      fontWeight: "bold",
+      color: colors.primary,
+      marginTop: 1,
     },
     headerButtons: {
       flexDirection: "row",

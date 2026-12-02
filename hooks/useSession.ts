@@ -11,6 +11,7 @@ import {
   RootStackParamList,
 } from "../src/navigation/types";
 import { savePractice } from "../src/utils/practiceStorage";
+import { getHomeRoute } from "../src/utils/userRoute";
 
 export const useSession = () => {
   const {
@@ -28,9 +29,9 @@ export const useSession = () => {
     login: LoginResponse,
     practice: PracticeInfo | null
   ): Promise<LinkedUsers | null> => {
-    const { authToken, accountId, accountType } = login;
+    const { authToken } = login;
 
-    setUserData({ authToken, accountId, accountType });
+    setUserData(login);
     await savePractice(practice);
 
     const linkedUser = await getLinkedUsers(authToken);
@@ -51,15 +52,17 @@ export const useSession = () => {
     return linkedUser;
   };
 
-  const enterApp = (accountType: string) => {
-    const userType = accountType === "Family Group" ? "Family" : "Other";
+  const enterApp = (login: LoginResponse) => {
+    const route = getHomeRoute(login);
 
-    if (pendingNavigation) {
-      navigation.replace(userType, {});
+    // Practice staff have no Inbox yet, so a notification tapped before login just
+    // lands them on the adviser dashboard
+    if (pendingNavigation && route !== "Adviser") {
+      navigation.replace(route, {});
 
       setTimeout(() => {
         navigationRef.navigate(
-          userType,
+          route,
           inboxRoute(
             pendingNavigation.screen as "InboxList" | "InboxDetail",
             pendingNavigation.params
@@ -72,7 +75,8 @@ export const useSession = () => {
       return;
     }
 
-    navigation.replace(userType, {});
+    setPendingNavigation(null);
+    navigation.replace(route, {});
   };
 
   return { startSession, enterApp };

@@ -21,6 +21,9 @@ export type AuthContextType = {
   setLoggedInUser: (user: LinkedUsers | null) => void;
   pendingNavigation: PendingNavigation;
   setPendingNavigation: (nav: PendingNavigation) => void;
+  // Set while practice staff have a client's account open in the client screens
+  viewingClient: ViewingClient | null;
+  setViewingClient: (client: ViewingClient | null) => void;
 
   resetAuthState: () => void;
 };
@@ -42,6 +45,7 @@ export type RootStackParamList = {
   PensionDetail: { memberName?: string } | undefined;
   Other: { screen?: string; params?: object };
   Family: { screen?: string; params?: object };
+  Adviser: { screen?: string; params?: object };
   SignUp: undefined;
 };
 
@@ -70,6 +74,14 @@ export type BottomTabParamListFamily = {
   ESigning: { authToken: string; accountId: string };
 };
 
+export type BottomTabParamListAdviser = {
+  AdviserHome: undefined;
+  AdviserAccounts: undefined;
+  AdviserJobs: undefined;
+  AdviserQueries: undefined;
+  AdviserInbox: undefined;
+};
+
 // Drawer Navigation
 export type DrawerParamListOther = {
   MainTabs: { authToken: string; accountId: string };
@@ -83,13 +95,17 @@ export type DrawerMenuItem = {
   label: string;
   icon: string;
   screen: string;
-  // Set when the item opens a bottom tab inside MainTabs rather than a drawer screen
+  // Set when the item opens a screen nested inside `screen` (a MainTabs tab, or an Inbox screen)
   tab?: string;
 };
 
 export type DrawerParamListFamily = {
   MainTabs: { authToken: string; accountId: string };
   Inbox: undefined;
+};
+
+export type DrawerParamListAdviser = {
+  AdviserTabs: undefined;
 };
 
 export type InboxStackParamList = {
@@ -144,10 +160,27 @@ export type SignUpResponse = {
   message: string;
 };
 
+// "practice" is Adviser, Paraplanner or Client Services staff; everyone else is a client
+export type UserType = "practice" | "client";
+
 export interface LoginResponse {
   authToken: string;
+  // Empty for practice staff until they open a client's account
   accountId: string;
   accountType: string;
+  // Raw role from the server (e.g. "Client Services"), kept for future per-role rules
+  role: string | null;
+  userType: UserType;
+  // user.first_name from login; older servers don't send it
+  firstName: string | null;
+}
+
+// The client account practice staff have open in the client screens
+export interface ViewingClient {
+  accountId: string;
+  accountName: string;
+  accountType: string;
+  clientNames: string | null;
 }
 
 // Sent with login, PIN login, PIN setup and device registration.
@@ -632,4 +665,98 @@ export interface InboxMessage {
   Date: string;
   UserId: string;
   Attachments: Attachment[];
+}
+
+// Adviser dashboard
+
+export interface AdviserFinancialYear {
+  id: number;
+  label: string;
+}
+
+export type JobPhase = "notStarted" | "inProgress" | "lodged";
+
+export interface JobStage {
+  code: string;
+  name: string;
+  // null when the server sent a phase the app doesn't know
+  phase: JobPhase | null;
+  sortOrder: number;
+}
+
+export interface JobTypeSummary {
+  jobTypeName: string;
+  stageCounts: Record<string, number>;
+  total: number;
+}
+
+export interface JobSummary {
+  financialYear: AdviserFinancialYear | null;
+  availableFinancialYears: AdviserFinancialYear[];
+  stages: JobStage[];
+  jobTypes: JobTypeSummary[];
+}
+
+export interface EntityTypeSummary {
+  entityType: string;
+  clientCount: number;
+  totalBalance: number;
+  averageBalance: number;
+}
+
+export interface PortfolioCheck {
+  checkKey: string;
+  label: string;
+  clientCount: number;
+}
+
+export interface AdviserTopInvestment {
+  investmentCode: string;
+  investmentName: string | null;
+  marketValue: number;
+  clientCount: number;
+  averageValue: number;
+}
+
+export interface InvestmentOverview {
+  asAtDate: string | null;
+  fundsUnderManagement: number;
+  portfolioClients: number;
+  averageBalance: number;
+  entityTypes: EntityTypeSummary[];
+  portfolioChecks: PortfolioCheck[];
+  topTenInvestments: AdviserTopInvestment[];
+}
+
+export interface AccountFilter {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface AdviserAccount {
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  clientNames: string | null;
+  balance: number | null;
+  cashBalance: number | null;
+  // Australian local time with no offset; only used for ordering
+  lastViewedAt: string | null;
+  practiceId: string | null;
+  practiceName: string | null;
+}
+
+export interface AccountsSummary {
+  totalAccounts: number;
+  fundsUnderManagement: number;
+  filters: AccountFilter[];
+  items: AdviserAccount[];
+}
+
+export interface BadgeCounts {
+  unreadNotifications: number;
+  unansweredQueries: number;
+  unreadInbox: number;
 }

@@ -1,6 +1,10 @@
 import { StatusBar } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
+import {
+  NavigationContainer,
+  DefaultTheme,
+  StackActions,
+} from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { ESignProvider } from "./src/context/ESignContext";
@@ -14,6 +18,7 @@ import MemberBalanceDetailScreen from "./src/screens/MemberBalanceDetailScreen";
 import PensionDetailScreen from "./src/screens/PensionDetailScreen";
 import DrawerNavigatorOther from "./src/navigation/DrawerNavigatorOther";
 import DrawerNavigatorFamily from "./src/navigation/DrawerNavigatorFamily";
+import DrawerNavigatorAdviser from "./src/navigation/DrawerNavigatorAdviser";
 import { useVersionCheck } from "./hooks/useVersionCheck";
 import UpdateModal from "./components/UpdateModal";
 import { useEffect, useState } from "react";
@@ -27,6 +32,7 @@ import {
   RootStackParamList,
 } from "./src/navigation/types";
 import { colors } from "./src/theme/colors";
+import { getClientRoute, getHomeRoute } from "./src/utils/userRoute";
 
 const Stack = createStackNavigator<RootStackParamList>();
 
@@ -60,7 +66,7 @@ function AppNavigator() {
 
   const getInitialScreen = () => {
     if (!userData) return loginRoute;
-    return userData.accountType === "Family Group" ? "Family" : "Other";
+    return getHomeRoute(userData);
   };
 
   return (
@@ -100,6 +106,11 @@ function AppNavigator() {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name="Adviser"
+          component={DrawerNavigatorAdviser}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name="PdfViewer"
           component={PdfViewerScreen}
           options={{ headerShown: false }}
@@ -127,8 +138,8 @@ function AppNavigator() {
 function AppInner() {
   const { userData, setPendingNavigation } = useAuth();
   const isLoggedIn = !!userData?.authToken;
-  const userType =
-    userData?.accountType === "Family Group" ? "Family" : "Other";
+  const isPracticeStaff = userData?.userType === "practice";
+  const userType = getClientRoute(userData?.accountType ?? "");
 
   useEffect(() => {
     const responseListener =
@@ -161,6 +172,16 @@ function AppInner() {
           return;
         }
 
+        // Practice staff have no Inbox yet: close any open client and show the dashboard
+        if (isPracticeStaff) {
+          navigationRef.dispatch(StackActions.popTo("Adviser"));
+          navigationRef.navigate("Adviser", {
+            screen: "AdviserTabs",
+            params: { screen: "AdviserHome" },
+          });
+          return;
+        }
+
         navigationRef.navigate(
           userType,
           inboxRoute(
@@ -177,7 +198,7 @@ function AppInner() {
     return () => {
       responseListener.remove();
     };
-  }, [isLoggedIn, userType]);
+  }, [isLoggedIn, isPracticeStaff, userType]);
 
   return (
     <NavigationContainer ref={navigationRef} theme={navigationTheme}>

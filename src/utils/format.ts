@@ -32,3 +32,13 @@ export const toApiDate = (date: Date) => {
 // Home "Total balance" and Portfolio "Market value" both use this, so they always match
 export const getHoldingsTotal = (investments: Investment[]) =>
   investments.reduce((sum, inv) => sum + inv.marketValue, 0);
+
+// "$12.60M", "$431K", "$950"
+export const formatCompactCurrency = (value: number) => {
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
+  // 999,999 rounds to "1000K", so switch to millions just below a million
+  if (abs >= 999_500) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+  if (abs >= 1_000) return `${sign}$${Math.round(abs / 1_000)}K`;
+  return `${sign}$${Math.round(abs)}`;
+};

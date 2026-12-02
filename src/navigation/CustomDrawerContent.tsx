@@ -17,12 +17,19 @@ import {
   hasPinRegistration,
 } from "../utils/pinStorage";
 import { navigationRef } from "./RootNavigation";
+import { useClientView } from "../../hooks/useClientView";
 import { DrawerMenuItem } from "./types";
 import { colors } from "../theme/colors";
 
 export default function CustomDrawerContent(props: any) {
-  const { userData, setCurrentUserName, currentUserName, resetAuthState } =
-    useAuth();
+  const {
+    userData,
+    setCurrentUserName,
+    currentUserName,
+    resetAuthState,
+    viewingClient,
+  } = useAuth();
+  const { backToAdviser } = useClientView();
   const { navigation, state } = props;
   const menuItems: DrawerMenuItem[] = props.menuItems ?? [];
   const drawerStatus = useDrawerStatus();
@@ -201,6 +208,27 @@ export default function CustomDrawerContent(props: any) {
           </View>
         </View>
 
+        {viewingClient && (
+          <View style={styles.section}>
+            <View style={styles.viewingClient}>
+              <Text style={styles.viewingLabel}>Viewing client</Text>
+              <Text style={styles.viewingName} numberOfLines={2}>
+                {viewingClient.accountName}
+              </Text>
+              {!!viewingClient.clientNames &&
+                viewingClient.clientNames !== viewingClient.accountName && (
+                  <Text style={styles.subtitle} numberOfLines={1}>
+                    {viewingClient.clientNames}
+                  </Text>
+                )}
+            </View>
+            {renderRow("Back to adviser dashboard", () => {
+              navigation.closeDrawer();
+              backToAdviser();
+            })}
+          </View>
+        )}
+
         {menuItems.length > 0 && (
           <View style={styles.section}>
             {/* Each menu item is a full-screen drawer screen; nothing is
@@ -301,6 +329,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
+  },
+  viewingClient: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  viewingLabel: {
+    fontSize: RFPercentage(1.5),
+    fontWeight: "600",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    color: "#6B7280",
+  },
+  viewingName: {
+    fontSize: RFPercentage(2),
+    fontWeight: "bold",
+    color: colors.primary,
+    marginTop: 2,
   },
   rowFocused: {
     backgroundColor: colors.primarySoft,
